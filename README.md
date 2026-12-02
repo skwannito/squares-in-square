@@ -62,7 +62,7 @@ submission.csv    soumission Kaggle (id,n,square_id,x,y,angle ; angle en radians
 sqpack/
   search.py       boucle de recherche + run()
   seeds.py        graines structurées (bande diagonale à 45°, blocs tournés) et mutations
-  squeeze.py      resserrage GPU float64 : rétrécit la boîte, n'accepte que des états exactement légaux
+  squeeze.py      resserrage GPU float64 (listes de voisins) : rétrécit la boîte, n'accepte que des états légaux
   verify.py       vérification exacte (SAT) d'une configuration ou d'un CSV
   geometry.py     géométrie des carrés orientés, score
   known.py        meilleurs L connus (pour mesurer l'écart restant)
@@ -80,9 +80,13 @@ tests/            tests (python -m pytest tests -q)
    actuel (là où se trouvent les structures qui peuvent le battre), l'autre moitié dans un intervalle large.
 2. **Mutations** : bruit, rotation d'un amas, réorientation, déplacement d'un carré, appliqués aux élites.
 3. **Resserrage** (`squeeze.py`) : Adam sur (x, y, θ) pour annuler les chevauchements, puis la boîte est réduite
-   tant que la configuration reste exactement légale. Tout le batch tourne en un seul appel GPU. Le
-   chevauchement n'est calculé que sur les paires i<j, et les items sont regroupés par taille selon un budget
-   mémoire (`MAX_PAIRS`) pour que les grands n tiennent sur le GPU.
+   tant que la configuration reste exactement légale. Tout le batch tourne en un seul appel GPU.
+   * Tout est en **float64**, et une étape n'est acceptée que si la configuration est exactement légale en
+     float64. Le float32 (option `dtype`) n'apporte rien : avec les listes de voisins, le temps est dominé par le
+     lancement des noyaux GPU, et il donne des L un peu moins bons pour les grands n.
+   * **Listes de voisins** : deux carrés dont les centres sont à plus de √2 ne peuvent pas se chevaucher. Seules
+     les paires à moins de √2 + 0,5 sont calculées, et la liste est reconstruite dès qu'un carré a bougé de
+     plus de 0,25. Le coût par pas est en O(n) au lieu de n(n−1)/2 paires.
 4. **Archive** : les k meilleures configurations distinctes par n, toutes vérifiées en float64.
 
 La vérification (`verify.py`) ne teste que les paires de centres à moins de √2 (les autres ne peuvent pas se

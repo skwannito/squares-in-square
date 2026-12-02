@@ -32,7 +32,8 @@ from .squeeze import squeeze, DT, FINE
 from .verify import check_config, load_submission, verify_submission, fmt_ranges
 
 SOLVED_TOL = 1e-6        # écart au record en dessous duquel on considère le record atteint
-MAX_PAIRS = 8_000_000    # paires (instances × n(n-1)/2) par appel GPU ; ~250 octets/paire, soit ~2 Go
+MAX_PAIRS = 64_000_000   # instances × n(n-1)/2 par appel GPU : paires examinées à chaque construction des listes
+                         # de voisins (faite par blocs, la mémoire reste bornée ; le calcul par pas est en O(n))
 
 
 def is_perfect_square(n):
@@ -148,8 +149,9 @@ def _chunks(items, max_pairs):
 def squeeze_batch(items, max_pairs=MAX_PAIRS, **kw):
     """items : liste de (n, P (n,3), L). Resserre tout sur GPU et renvoie [(n, P, L)] dans le même ordre.
 
-    Les items sont triés par n et découpés selon un budget mémoire : un batch ne mélange que des n proches
-    (peu de carrés fantômes) et les grands n ne saturent pas la mémoire du GPU."""
+    Les items sont triés par n et découpés selon un budget de paires (MAX_PAIRS) : un batch ne mélange que des n
+    proches (peu de carrés fantômes) et la construction des listes de voisins reste rapide pour les grands n.
+    Tout est en float64 ; les configurations renvoyées sont légales en float64."""
     out = [None] * len(items)
     for idx in _chunks(items, max_pairs):
         nmax = items[idx[-1]][0]

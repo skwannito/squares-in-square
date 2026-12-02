@@ -47,6 +47,44 @@ def test_torch_and_numpy_agree():
     np.testing.assert_allclose(got, ref, atol=1e-14)
 
 
+def test_neighbor_lists_are_exact():
+    """Listes de voisins GPU : mêmes pénétrations que toutes les paires, et is_legal donne le verdict de check_config."""
+    rng = np.random.default_rng(7)
+    B, n = 6, 40
+    P = np.column_stack([rng.uniform(0, 6, (B * n, 2)), rng.uniform(0, math.pi / 2, B * n)]).reshape(B, n, 3)
+    valid = np.ones((B, n), bool)
+    valid[0, 30:] = False                                                    # carrés fantômes
+    Pt, Vt = torch.as_tensor(P), torch.as_tensor(valid)
+    nb = Z.neighbor_pairs(Pt, Vt, Z.CONTACT + 1e-9)
+    depth = Z.nb_depth(Pt, nb).numpy()
+    b, i, j = (x.numpy() for x in nb)
+    for k in range(B):
+        m = valid[k].sum()
+        I, J = np.triu_indices(m, 1)
+        full = G.pair_penetration(P[k, :m], I, J)
+        over = {(a, c) for a, c, d in zip(I, J, full) if d > -1e-12}         # paires en contact ou qui se chevauchent
+        got = {(a, c) for bb, a, c in zip(b, i, j) if bb == k}
+        assert over <= got and all(c < m for _, c in got)
+        sel = b == k
+        np.testing.assert_allclose(sorted(depth[sel]), sorted(G.pair_penetration(P[k], i[sel], j[sel])), atol=1e-14)
+    L = torch.full((B,), 7.0, dtype=torch.float64)
+    Pt[1, :, :2] = torch.as_tensor(np.column_stack(np.divmod(np.arange(n), 7)) + 0.5, dtype=torch.float64)
+    Pt[1, :, 2] = 0.0                                                         # grille : légale
+    legal = Z.is_legal(Pt, L, Vt).numpy()
+    assert legal[1]
+    for k in range(B):
+        Q = Pt[k, :valid[k].sum()].numpy()
+        h = G.half_extent(Q[:, 2])[:, None]
+        inside = ((Q[:, :2] - h >= 0) & (Q[:, :2] + h <= 7.0)).all()
+        assert legal[k] == (check_config(Q, tol=0.0)["valid"] and inside)
+
+
+def test_squeeze_is_float64_by_default():
+    import inspect
+    assert Z.FINE["dtype"] == torch.float64
+    assert inspect.signature(Z.squeeze).parameters["dtype"].default == torch.float64
+
+
 def test_near_pairs_finds_every_overlap():
     """Le test restreint aux paires proches donne le même verdict que le test de toutes les paires."""
     rng = np.random.default_rng(2)
