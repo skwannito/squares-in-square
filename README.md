@@ -34,11 +34,12 @@ En ligne de commande, depuis ce dossier : `python -m sqpack --ns 2-30 --gens 20`
 * `known.py` contient les records publiés (page « Squares in Squares » de Friedman tenue par D. Ellsworth,
   relevée le 2026-12-02) et les n dont l'optimum est connu (`sqpack.is_optimal`) :
   * **prouvés** : la liste de la page, les carrés parfaits, et a²−1, a²−2 pour tout a (Nagamochi 2005) ;
-  * **conjecturés** : C(a²) = C(a²−1) = … = C(a²−a) = a, la grille serait optimale pour a²−a ≤ n ≤ a².
-    Cette conjecture est **fausse** pour une partie de ces n : des records publiés la réfutent (n = 110, 132,
-    156, …, exclus d'office), et `best.csv` en contient d'autres contre-exemples (n = 90, 157, 183, …, jusqu'à
-    999). Une n dont la meilleure configuration a un côté < a n'est pas verrouillée (`optimum` = `contre-ex.`
-    dans `s.table()`). `known.USE_CONJECTURE = False` désactive la conjecture.
+  * **conjecturés** : C(a²) = C(a²−1) = … = C(a²−⌊a/2⌋) = a, la grille serait optimale pour
+    a²−⌊a/2⌋ ≤ n ≤ a². Aucune donnée connue ne la contredit : pour chaque a, le plus petit k tel qu'on sache
+    placer a²−k carrés dans un côté < a vaut environ 0,7a+2,5 (10 pour a=10, 25 pour a=32). La version
+    jusqu'à a²−a est fausse : n = 90, 110, 132, 156, … tiennent dans un côté < a. Si une n de la plage
+    passait sous a, elle ne serait pas verrouillée (`optimum` = `contre-ex.` dans `s.table()`).
+    `known.USE_CONJECTURE = False` désactive la conjecture.
 
   Une n qui a atteint son optimum est **verrouillée** : ni cherchée, ni polie, et sa configuration est réécrite
   au bit près dans `submission.csv` et `best.csv` (vérifié avant de remplacer le fichier). Un record publié non

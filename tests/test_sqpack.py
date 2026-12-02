@@ -122,21 +122,23 @@ def test_known_table():
 def test_conjecture_and_proofs():
     from sqpack import known as K
     assert K.is_proven(959) and K.is_proven(960) and not K.is_proven(958)          # 31²−2, 31²−1 (Nagamochi)
-    for n in (12, 20, 21, 30, 90, 958, 1000):                                      # a²−a <= n < a², non prouvés
+    for n in (60, 61, 77, 78, 95, 96, 97, 946, 958):                               # a²−⌊a/2⌋ <= n < a², non prouvés
         assert K.is_conjectured(n) and K.is_optimal(n)
+    for n in (12, 20, 30, 59, 90, 110, 945, 1000):                                 # hors plage (90, 110 : côté < a connu)
+        assert not K.is_conjectured(n) and not K.is_optimal(n)
     assert not K.is_conjectured(13) and K.is_optimal(13)                           # prouvé, pas conjecturé
-    assert not K.is_conjectured(29) and not K.is_optimal(29)                       # 29 = 6²−7 : hors plage
-    assert 110 in K.CONJECTURE_REFUTED and not K.is_conjectured(110)               # record publié 10.9968 < 11
-    assert K.known_L(1000) == 32.0 and K.known_L(110) == pytest.approx(10.99679327401957)
+    assert not K.CONJECTURE_REFUTED                                                # aucun record publié ne la contredit
+    assert K.known_L(958) == 31.0 and K.known_L(1000) is None
+    assert K.known_L(110) == pytest.approx(10.99679327401957)
 
 
 def test_is_solved_requires_an_optimum():
     assert S.is_solved(6, 3.0) and not S.is_solved(10, 3.71)
     assert not S.is_solved(28, 5.8244446)                # record publié mais non prouvé : on peut le battre
-    assert S.is_solved(30, 6.0) and not S.is_solved(29, 6.0)                       # 30 = 6²−6 : conjecture
-    assert not S.is_solved(90, 9.994) and S.is_counterexample(90, 9.994)           # côté < 10 : réfute la conjecture
-    assert S.optimum_status(13) == "prouvé" and S.optimum_status(30, 6.0) == "conjecturé"
-    assert S.optimum_status(90, 9.994) == "contre-ex." and S.optimum_status(28) == ""
+    assert S.is_solved(60, 8.0) and not S.is_solved(30, 6.0)                       # 60 = 8²−4 : conjecture ; 30 : non
+    assert not S.is_solved(95, 9.99) and S.is_counterexample(95, 9.99)             # côté < 10 réfuterait la conjecture
+    assert S.optimum_status(13) == "prouvé" and S.optimum_status(60, 8.0) == "conjecturé"
+    assert S.optimum_status(95, 9.99) == "contre-ex." and S.optimum_status(90, 9.994) == ""
     assert S.is_behind(28, 5.83) and not S.is_behind(28, 5.80) and not S.is_behind(401, 30.0)
 
 
@@ -270,23 +272,23 @@ def _write_cfgs(path, cfgs):
 
 
 def test_run_never_changes_locked_configs(tmp_path):
-    """6 (prouvé) et 12 (conjecture) sont à l'optimum : run() ne les cherche pas et les réécrit au bit près,
+    """6 (prouvé) et 60 (conjecture) sont à l'optimum : run() ne les cherche pas et les réécrit au bit près,
     même dans un ordre de carrés différent de la grille de l'archive, alors que le fichier est réécrit (n=5 ajouté)."""
     out, backup = str(tmp_path / "sub.csv"), str(tmp_path / "best.csv")
     rng = np.random.default_rng(0)
-    cfgs = {n: G.grid_solution(n)[rng.permutation(n)] for n in (6, 12)}
+    cfgs = {n: G.grid_solution(n)[rng.permutation(n)] for n in (6, 60)}
     cfgs[6][:, 0] = 3.0 - cfgs[6][:, 0]                                             # symétrie : autre config, même L
     _write_cfgs(out, cfgs)
     _write_cfgs(backup, cfgs)
-    s = S.run([5, 6, 12], gens=1, pop=8, out=out, backup=backup, seed=0, verbose=False)
-    assert {6, 12} <= s.archive.locked and 5 not in s.archive.locked
+    s = S.run([5, 6, 60], gens=1, pop=8, out=out, backup=backup, seed=0, verbose=False)
+    assert {6, 60} <= s.archive.locked and 5 not in s.archive.locked
     assert s.ns == [5]
     for p in (out, backup):
         cfg, _ = load_submission(p)
-        assert set(cfg) == {5, 6, 12}
-        for n in (6, 12):
+        assert set(cfg) == {5, 6, 60}
+        for n in (6, 60):
             assert np.array_equal(cfg[n], cfgs[n])
-    assert s.table().set_index("n").loc[12, "optimum"] == "conjecturé"
+    assert s.table().set_index("n").loc[60, "optimum"] == "conjecturé"
 
 
 def test_write_verified_detects_a_changed_locked_config(tmp_path, monkeypatch):

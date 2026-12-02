@@ -43,7 +43,7 @@ def is_solved(n, L):
     """Vrai si n est optimal et que L atteint cet optimum (à SOLVED_TOL près) : n n'est plus cherchée et sa
     configuration est verrouillée.
 
-    Optimal : prouvé, ou grille supposée optimale par la conjecture C(a²−a) = … = C(a²) = a (known.py). Pour une
+    Optimal : prouvé, ou grille supposée optimale par la conjecture C(a²−⌊a/2⌋) = … = C(a²) = a (known.py). Pour une
     n de la conjecture, L < a est un contre-exemple : elle n'est alors pas verrouillée. Un record publié mais non
     prouvé ne suffit pas : il peut être battu."""
     if not is_optimal(n):
@@ -456,7 +456,7 @@ def run(ns="2-30", gens=15, pop=128, out=SUBMISSION, init=(), seed=None, skip_gr
     if verbose:
         print(f"verrouillées (optimum prouvé ou conjecturé atteint) : {len(s.archive.locked)} n")
         if contre:
-            print(f"contre-exemples à la conjecture C(a²−a) = … = C(a²) = a (non verrouillés) : {fmt_ranges(contre)}")
+            print(f"contre-exemples à la conjecture C(a²−⌊a/2⌋) = … = C(a²) = a (non verrouillés) : {fmt_ranges(contre)}")
 
     if todo:                                            # n en retard sur le record publié (absents = grille)
         req = [n for n in todo_candidates()

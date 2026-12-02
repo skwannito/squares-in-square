@@ -9,9 +9,12 @@ pour les n optimaux ci-dessous, où il renvoie la grille).
 Ces records ne sont pas des optimums : ils peuvent être battus (ecart < 0 dans run().table()).
 Optimaux (is_optimal) : une fois leur optimum atteint, run() ne les cherche plus et verrouille leur configuration.
   * prouvés (is_proven) : PROVEN, les carrés parfaits, et a²−1, a²−2 pour tout a (Nagamochi 2005) ;
-  * conjecturés (is_conjectured) : C(a²) = C(a²−1) = … = C(a²−a) = a, c'est-à-dire la grille optimale pour
-    a²−a <= n <= a². Cette conjecture est réfutée par des records publiés pour n = 110, 132, 156, … (côté < a,
-    voir CONJECTURE_REFUTED) : ces n en sont exclus. USE_CONJECTURE = False la désactive.
+  * conjecturés (is_conjectured) : C(a²) = C(a²−1) = … = C(a²−⌊a/2⌋) = a, c'est-à-dire la grille optimale pour
+    a²−⌊a/2⌋ <= n <= a². Aucune donnée connue ne la contredit (records publiés et best.csv, relevé du 2026-12-02 :
+    pour chaque a, le plus petit k avec C(a²−k) < a connu vaut ~0,7a+2,5, soit 10 pour a=10 et 25 pour a=32).
+    La version plus forte jusqu'à a²−a est fausse : n = 90, 110, 132, 156, … tiennent dans un côté < a.
+    USE_CONJECTURE = False désactive la conjecture ; une n de la plage réfutée par un record publié en est exclue
+    (CONJECTURE_REFUTED, vide aujourd'hui).
 """
 import math
 
@@ -79,9 +82,9 @@ def ceil_sqrt(n):
 
 
 def in_conjecture_range(n):
-    """Vrai si a²−a <= n <= a² avec a = ⌈√n⌉."""
+    """Vrai si a²−⌊a/2⌋ <= n <= a² avec a = ⌈√n⌉."""
     a = ceil_sqrt(n)
-    return n >= 2 and a * a - a <= n
+    return n >= 2 and a * a - a // 2 <= n
 
 
 # n de la plage de la conjecture pour lesquels un empilement de côté < a est publié : la conjecture y est fausse.
@@ -94,7 +97,7 @@ def is_proven(n):
 
 
 def is_conjectured(n):
-    """Vrai si la conjecture C(a²−a) = … = C(a²) = a donne la grille comme optimale pour n (sans preuve) et
+    """Vrai si la conjecture C(a²−⌊a/2⌋) = … = C(a²) = a donne la grille comme optimale pour n (sans preuve) et
     qu'aucun record publié ne la contredit. Un empilement de côté < a trouvé pour n la réfuterait."""
     return USE_CONJECTURE and in_conjecture_range(n) and not is_proven(n) and n not in CONJECTURE_REFUTED
 
