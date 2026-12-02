@@ -259,7 +259,7 @@ def test_run_end_to_end_never_degrades(tmp_path):
         assert os.path.getmtime(backup) == mtime                                    # fichier inchangé
 
 
-def _write_csv(path, cfgs):
+def _write_cfgs(path, cfgs):
     lines, rid = ["id,n,square_id,x,y,angle"], 0
     for n in sorted(cfgs):
         for i, (x, y, a) in enumerate(cfgs[n].tolist()):
@@ -276,8 +276,8 @@ def test_run_never_changes_locked_configs(tmp_path):
     rng = np.random.default_rng(0)
     cfgs = {n: G.grid_solution(n)[rng.permutation(n)] for n in (6, 12)}
     cfgs[6][:, 0] = 3.0 - cfgs[6][:, 0]                                             # symétrie : autre config, même L
-    _write_csv(out, cfgs)
-    _write_csv(backup, cfgs)
+    _write_cfgs(out, cfgs)
+    _write_cfgs(backup, cfgs)
     s = S.run([5, 6, 12], gens=1, pop=8, out=out, backup=backup, seed=0, verbose=False)
     assert {6, 12} <= s.archive.locked and 5 not in s.archive.locked
     assert s.ns == [5]
@@ -292,7 +292,7 @@ def test_run_never_changes_locked_configs(tmp_path):
 def test_write_verified_detects_a_changed_locked_config(tmp_path, monkeypatch):
     path = str(tmp_path / "sub.csv")
     P = G.grid_solution(6)[::-1].copy()
-    _write_csv(path, {6: P})
+    _write_cfgs(path, {6: P})
     before = open(path).read()
     s = S.Search([6], pop=8, seed=0)
     s.archive.lock(6, G.grid_solution(6))
